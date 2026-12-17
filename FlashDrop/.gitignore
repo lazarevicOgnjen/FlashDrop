@@ -1,0 +1,31 @@
+# .NET i lokalni rezultati
+[Bb]in/
+[Oo]bj/
+publish/
+TestResults/
+*.log
+
+# IDE i lokalna podešavanja
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+*.pfx
+*.sln
+*.slnx
+
+# Redis podaci iz lokalnih testova
+data/
+redis-data/
+appendonlydir/
+*.rdb
+*.aof
+*.aof.*
