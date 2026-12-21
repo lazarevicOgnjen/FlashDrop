@@ -1,4 +1,3 @@
-using System.Globalization;
 using StackExchange.Redis;
 
 
@@ -43,8 +42,56 @@ public sealed class RedisSaleService(IConnectionMultiplexer redis, RedisEventSer
         var sale = new Sale(id, req.Naziv, req.Opis ?? "", req.StaraCena, req.AkcijskaCena,
             req.PocetnaKolicina, req.PocetnaKolicina, req.RadnjaAdresa,
             SaleStatuses.Aktivno, (long)ttl.TotalSeconds);
-            
+
         return new ServiceResult<Sale>(201, sale);
+
+    }
+
+    private async Task<Sale?> ReadSaleAsync(string id)
+    {
+        var fields = (await Db.HashGetAllAsync(RedisKeys.SaleHash(id))).ToStringDictionary();
+        if (fields.Count == 0)
+            return null;
+
+        var ttl = await Db.KeyTimeToLiveAsync(RedisKeys.SaleTimer(id));
+
+        return new Sale(
+            id,
+            fields[SaleFields.Naziv],
+            fields.GetValueOrDefault(SaleFields.Opis, ""),
+            decimal.Parse(fields[SaleFields.StaraCena]),
+            decimal.Parse(fields[SaleFields.AkcijskaCena]),
+            int.Parse(fields[SaleFields.PocetnaKolicina]),
+            int.Parse(fields[SaleFields.DostupnaKolicina]),
+            fields[SaleFields.RadnjaAdresa],
+            fields[SaleFields.Status],
+            ttl is null ? 0 : (long)ttl.Value.TotalSeconds);
+    }
+
+    public async Task<ServiceResult<List<Sale>>> GetAllAsync()
+    {
+        var ids = await Db.SortedSetRangeByRankAsync(RedisKeys.ActiveSales);
+        var list = new List<Sale>();
+
+        foreach (var id in ids)
+        {
+            var sale = await ReadSaleAsync(id.ToString());
+            if (sale is not null)
+                list.Add(sale);
+        }
+
+        return new ServiceResult<List<Sale>>(200, list);
+    }
+
+    public async Task<ServiceResult<Sale>> GetByIdAsync(string id)
+    {
+        var sale = await ReadSaleAsync(id);
+        if(sale is null)
+            return new ServiceResult<Sale>(404, Error: "Akcija ne postoji.");
+        else
+            return new ServiceResult<Sale>(200, sale);
+        
+
 
     }
 

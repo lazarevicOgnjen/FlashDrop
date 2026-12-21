@@ -61,6 +61,12 @@ app.MapGet("/api/stream", (RedisEventService events, HttpResponse response, Canc
 // ilija
 app.MapPost("/api/sales", async (CreateSaleRequest req, RedisSaleService sales) =>
     ToHttp(await sales.CreateAsync(req)));
+    
+app.MapGet("/api/sales", async (RedisSaleService sales) =>
+    ToHttp(await sales.GetAllAsync()));
+
+app.MapGet("/api/sales/{id}", async (string id, RedisSaleService sales) =>
+    ToHttp(await sales.GetByIdAsync(id)));
 
 // stefan
 
