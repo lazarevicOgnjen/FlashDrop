@@ -16,15 +16,15 @@ public sealed class RedisSaleService(IConnectionMultiplexer redis, RedisEventSer
         var id = Guid.NewGuid().ToString("N")[..8];
         var ttl = TimeSpan.FromMinutes(req.TrajanjeMin);
         var expiresAt = DateTimeOffset.UtcNow.Add(ttl).ToUnixTimeSeconds();
-        var inv = CultureInfo.InvariantCulture;
+
 
         var tx = Db.CreateTransaction();
         _ = tx.HashSetAsync(RedisKeys.SaleHash(id),
         [
             new(SaleFields.Naziv, req.Naziv),
             new(SaleFields.Opis, req.Opis ?? ""),
-            new(SaleFields.StaraCena, req.StaraCena.ToString(inv)),
-            new(SaleFields.AkcijskaCena, req.AkcijskaCena.ToString(inv)),
+            new(SaleFields.StaraCena, req.StaraCena.ToString()),
+            new(SaleFields.AkcijskaCena, req.AkcijskaCena.ToString()),
             new(SaleFields.PocetnaKolicina, req.PocetnaKolicina),
             new(SaleFields.DostupnaKolicina, req.PocetnaKolicina),
             new(SaleFields.RadnjaAdresa, req.RadnjaAdresa),
@@ -91,7 +91,6 @@ public sealed class RedisSaleService(IConnectionMultiplexer redis, RedisEventSer
         else
             return new ServiceResult<Sale>(200, sale);
         
-
 
     }
 
