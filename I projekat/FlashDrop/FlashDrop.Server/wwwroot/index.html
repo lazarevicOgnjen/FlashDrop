@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FlashDrop</title>
+    <!-- font sa neta, ako nema interneta koristi se Arial -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+    <style>
+        /* sve boje su ovde, menjas na jednom mestu */
+        :root {
+            --tamna: #0f4c45;
+            --tekst: #17302d;
+            --bleda: #55706b;
+            --pozadina: #e6eeec;
+            --linija: #c9d8d4;
+            --zuta: #ffd91a;
+            --crvena: #b3261e;
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        body { margin: 0; background: var(--pozadina); color: var(--tekst); font: 16px/1.5 Barlow, Arial, sans-serif; }
+        h1, h2 { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 700; line-height: 1.1; margin: 0; }
+        h2 { font-size: 28px; margin-bottom: 16px; }
+
+        /* traka na vrhu */
+        header { background: var(--tamna); color: white; }
+        .traka { max-width: 1240px; min-height: 68px; margin: 0 auto; padding: 10px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; }
+        h1 { font-size: 34px; }
+        #korisnik { margin: 0; }
+        #dugmeOdjava { margin-left: 12px; background: transparent; color: white; border-color: white; }
+
+        main { max-width: 1240px; margin: 0 auto; padding: 24px; }
+        section { background: white; padding: 24px; border-radius: 6px; margin-bottom: 24px; }
+
+        /* poruka ostaje na vrhu i kad se skroluje */
+        #poruka { position: sticky; top: 0; z-index: 1; margin: 0; font-weight: 600; }
+        #poruka.greska, #poruka.uspeh { padding: 12px 16px; margin-bottom: 24px; border-radius: 6px; color: white; }
+        #poruka.greska { background: var(--crvena); }
+        #poruka.uspeh { background: #1b6e3c; }
+
+        /* polja i dugmici */
+        label { display: block; margin-bottom: 14px; font-weight: 600; }
+        input { display: block; width: 100%; margin-top: 4px; padding: 9px 11px; font: inherit; font-weight: 400; color: inherit; background: white; border: 1px solid #7d9691; border-radius: 4px; }
+        button { padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; background: white; color: var(--tamna); border: 1px solid var(--tamna); border-radius: 4px; }
+        button:hover { text-decoration: underline; }
+        button[type="submit"] { width: 100%; padding: 11px 14px; background: var(--tamna); color: white; }
+        input:focus-visible, button:focus-visible { outline: 3px solid #2b7fff; outline-offset: 2px; }
+
+        /* prijava izgleda kao velika etiketa sa cenom */
+        #prijava { max-width: 480px; margin: 8vh auto; padding: 48px 40px 40px 84px; border-radius: 0; background: radial-gradient(circle at 42px 50%, var(--pozadina) 11px, var(--zuta) 12px); clip-path: polygon(44px 0, 100% 0, 100% 100%, 44px 100%, 0 50%); }
+        #prijava h2 { font-size: 44px; }
+
+        /* brojke */
+        #statistika { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: 16px; }
+        #statistika li { display: flex; flex-direction: column; line-height: 1.25; color: var(--bleda); }
+        #statistika strong { font: 700 36px/1.1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; color: var(--tekst); }
+
+        /* levo akcije, desno forma */
+        .raspored { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+        .dvaPolja { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-items: end; }
+
+        /* tabela */
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; font-weight: 600; color: var(--bleda); padding: 0 12px 8px 0; }
+        td { padding: 16px 12px 16px 0; border-top: 1px solid var(--linija); vertical-align: middle; }
+        .naziv { font-weight: 600; font-size: 18px; overflow-wrap: anywhere; }
+        .sitno { color: var(--bleda); font-size: 15px; overflow-wrap: anywhere; }
+        progress { display: block; width: 90px; height: 8px; margin-top: 4px; accent-color: var(--tamna); }
+        .vreme { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .vreme.uskoro { color: var(--crvena); }
+        .dugmici { text-align: right; white-space: nowrap; padding-right: 0; }
+        .dugmici button { margin-left: 6px; }
+        .dugmici .obrisi { color: var(--crvena); border-color: transparent; }
+
+        /* zuta etiketa, onaj krug levo je rupica za kanap */
+        .etiketa { display: inline-block; min-width: 128px; padding: 6px 12px 6px 32px; line-height: 1.15; white-space: nowrap; background: radial-gradient(circle at 17px 50%, white 4px, var(--zuta) 5px); clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%); }
+        .etiketa s { display: block; font-size: 14px; }
+        .etiketa strong { font: 700 25px/1.1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; }
+
+        #rangLista { margin: 0; padding-left: 22px; }
+        #rangLista li { padding: 6px 0; }
+
+        /* manji ekran: forma ide ispod akcija */
+        @media (max-width: 1080px) {
+            .raspored { grid-template-columns: minmax(0, 1fr); gap: 0; }
+            #statistika { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        /* telefon: svaki red tabele postaje mali blok */
+        @media (max-width: 720px) {
+            main { padding: 16px; }
+            section { padding: 18px; }
+            #statistika { grid-template-columns: repeat(2, 1fr); }
+            #prijava { padding: 36px 24px 28px 68px; }
+            thead { display: none; }
+            table, tbody, tr, td { display: block; }
+            tr { padding: 16px 0; border-top: 1px solid var(--linija); }
+            td { padding: 5px 0; border: 0; }
+            .dugmici { text-align: left; }
+            .dugmici button { margin: 0 6px 0 0; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="traka">
+            <h1>FlashDrop</h1>
+            <!-- ko je prijavljen i dugme za odjavu -->
+            <p id="korisnik" hidden>
+                Prijavljen korisnik: <strong id="imeKorisnika"></strong>
+                <button id="dugmeOdjava" type="button">Odjavi se</button>
+            </p>
+        </div>
+    </header>
+
+    <main>
+        <p id="poruka" role="status"></p>
+
+        <!-- prijava, ovo svi prvo vide -->
+        <section id="prijava">
+            <h2>Prijava</h2>
+            <form id="formaPrijava">
+                <label>Korisničko ime
+                    <input id="username" required placeholder="npr. ana">
+                </label>
+                <button type="submit">Prijavi se</button>
+            </form>
+        </section>
+
+        <!-- ovo vidi samo prodavac -->
+        <div id="panelProdavca" hidden>
+            <section>
+                <h2>Statistika</h2>
+                <ul id="statistika"></ul>
+            </section>
+
+            <div class="raspored">
+                <div>
+                    <section>
+                        <h2>Aktivne akcije</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Artikal</th>
+                                    <th>Cena</th>
+                                    <th>Zaliha</th>
+                                    <th>Ističe za</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="listaAkcija"></tbody>
+                        </table>
+                    </section>
+
+                    <section>
+                        <h2>Najtraženije akcije</h2>
+                        <ol id="rangLista"></ol>
+                    </section>
+
+                    <!-- stefan: ovde idu rezervacije za prodavca -->
+                </div>
+
+                <section>
+                    <h2>Nova akcija</h2>
+                    <form id="formaAkcija">
+                        <label>Naziv <input id="naziv" required></label>
+                        <label>Opis <input id="opis"></label>
+                        <div class="dvaPolja">
+                            <label>Stara cena (RSD) <input id="staraCena" type="number" min="0.01" step="0.01" required></label>
+                            <label>Akcijska (RSD) <input id="akcijskaCena" type="number" min="0.01" step="0.01" required></label>
+                            <label>Količina <input id="kolicina" type="number" min="1" required></label>
+                            <label>Trajanje (min) <input id="trajanje" type="number" min="1" max="1440" value="60" required></label>
+                        </div>
+                        <label>Adresa radnje <input id="adresa" required></label>
+                        <button type="submit">Objavi akciju</button>
+                    </form>
+                </section>
+            </div>
+        </div>
+
+        <!-- stefan: ovde ide prikaz za kupca -->
+        <div id="panelKupca" hidden>
+            <section>
+                <p>Prikaz za kupca još nije napravljen.</p>
+            </section>
+        </div>
+    </main>
+
+    <script src="seller.js"></script>
+    <!-- stefan: ovde se dodaje buyer.js -->
+</body>
+</html>

@@ -60,13 +60,36 @@ app.MapGet("/api/stream", (RedisEventService events, HttpResponse response, Canc
 
 // ilija
 app.MapPost("/api/sales", async (CreateSaleRequest req, RedisSaleService sales) =>
-    ToHttp(await sales.CreateAsync(req)));
+    ToHttp(await sales.CreateSaleAsync(req)));
     
 app.MapGet("/api/sales", async (RedisSaleService sales) =>
-    ToHttp(await sales.GetAllAsync()));
+    Results.Ok(await sales.GetActiveSalesAsync()));
 
 app.MapGet("/api/sales/{id}", async (string id, RedisSaleService sales) =>
     ToHttp(await sales.GetByIdAsync(id)));
+
+// produzavanje akcije, salje se samo {"minuti":30}
+app.MapPatch("/api/sales/{id}/extend", async (string id, ExtendSaleRequest zahtev, RedisSaleService sales) =>
+    ToHttp(await sales.ExtendSaleAsync(id, zahtev.Minuti)));
+
+// brisanje akcije, 204 znaci uspelo i nema sta da se vrati
+app.MapDelete("/api/sales/{id}", async (string id, RedisSaleService sales) =>
+{
+    var rezultat = await sales.DeleteSaleAsync(id);
+    return rezultat.Error is null ? Results.NoContent() : ToHttp(rezultat);
+});
+
+// prijava, salje se samo {"username":"ana"}
+app.MapPost("/api/login", async (LoginRequest zahtev, RedisSaleService sales) =>
+    ToHttp(await sales.LoginAsync(zahtev.Username)));
+
+// rang lista akcija po broju preuzimanja
+app.MapGet("/api/sales/trending", async (RedisSaleService sales) =>
+    Results.Ok(await sales.GetTrendingAsync()));
+
+// brojke za panel prodavca
+app.MapGet("/api/stats", async (RedisSaleService sales) =>
+    Results.Ok(await sales.GetStatsAsync()));
 
 // stefan
 
