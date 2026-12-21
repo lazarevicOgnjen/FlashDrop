@@ -21,6 +21,7 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
 
 builder.Services.AddSingleton<RedisEventService>();
 // ilija
+builder.Services.AddSingleton<RedisSaleService>();
 // stefan
 builder.Services.AddHostedService<RedisExpirationWorker>();
 
@@ -58,6 +59,14 @@ app.MapGet("/api/stream", (RedisEventService events, HttpResponse response, Canc
 });
 
 // ilija
+app.MapPost("/api/sales", async (CreateSaleRequest req, RedisSaleService sales) =>
+    ToHttp(await sales.CreateAsync(req)));
+
 // stefan
 
 app.Run();
+
+
+static IResult ToHttp<T>(ServiceResult<T> r) => r.Error is null
+    ? Results.Json(r.Data, statusCode: r.StatusCode)
+    : Results.Json(new ApiError(r.Error), statusCode: r.StatusCode);
