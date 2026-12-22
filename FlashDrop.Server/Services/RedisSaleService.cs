@@ -85,7 +85,7 @@ public sealed class RedisSaleService(IConnectionMultiplexer redis, RedisEventSer
                 await events.PublishAsync(new SaleEventMessage(SaleEventTypes.SaleExtended, idAkcije));
                 return new ServiceResult<Sale>(200, (await ReadSaleAsync(idAkcije))!);
             }
-            // nije proslo, neko nas preduhitrio, idemo ispocetka
+            // nije proslo, idemo ispocetka
         }
 
         // 10 puta zaredom neko upada, odustajemo
