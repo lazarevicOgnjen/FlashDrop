@@ -63,6 +63,7 @@ async function prijaviSe(event) {
             pokreniPanelProdavca();
         } else {
             nadji("panelKupca").hidden = false;
+            pokreniPanelKupca(korisnik.username);
         }
     } catch (greska) {
         prikaziPoruku(greska.message, "greska");
@@ -97,6 +98,7 @@ async function osveziSve() {
         prikaziAkcije();
         prikaziStatistiku(statistika);
         prikaziRangListu(rangLista);
+        await osveziRezervacije();
     } catch (greska) {
         prikaziPoruku("Podaci nisu učitani: " + greska.message, "greska");
     }
@@ -224,6 +226,8 @@ function prikaziVreme(celija, sekunde) {
 
 function odbrojavaj() {
     // skidamo po sekundu ovde, da ne pitamo server svake sekunde
+    odbrojavajRezervacije();
+
     for (const akcija of akcije) {
         if (akcija.ttlSeconds > 0) {
             akcija.ttlSeconds--;
@@ -303,6 +307,112 @@ async function obrisiAkciju(event) {
     }
 }
 
+let rezervacije = [];
+let ucitavanjeRezervacija = 0;
+
+function nazivStatusa(status) {
+    const nazivi = { CEKA_PREUZIMANJE: "Čeka preuzimanje", PREUZETO: "Preuzeto", ISTEKLO: "Isteklo" };
+    return nazivi[status] || status;
+}
+
+async function osveziRezervacije() {
+    const redniBroj = ++ucitavanjeRezervacija;
+    const sve = [];
+
+    for (const akcija of akcije) {
+        try {
+            const lista = await pozoviApi("/sales/" + akcija.id + "/orders", "GET");
+            for (const rezervacija of lista) {
+                rezervacija.naziv = akcija.naziv;
+                sve.push(rezervacija);
+            }
+        } catch {
+        }
+    }
+
+    if (redniBroj === ucitavanjeRezervacija) {
+        rezervacije = sve;
+        prikaziRezervacije();
+    }
+}
+
+function prikaziRezervacije() {
+    const tabela = nadji("listaRezervacija");
+    tabela.replaceChildren();
+
+    if (rezervacije.length === 0) {
+        const red = dodajElement(tabela, "tr", "", "");
+        dodajElement(red, "td", "Nema rezervacija na aktivnim akcijama.", "").colSpan = 4;
+        return;
+    }
+
+    for (const rezervacija of rezervacije) {
+        const red = dodajElement(tabela, "tr", "", "");
+
+        const celija = dodajElement(red, "td", "", "");
+        dodajElement(celija, "div", rezervacija.naziv + ", kupac " + rezervacija.kupacIme, "naziv");
+        dodajElement(celija, "div", "ID: " + rezervacija.id, "sitno");
+
+        dodajElement(red, "td", nazivStatusa(rezervacija.status), "");
+        const celijaVreme = dodajElement(red, "td", "", "vreme");
+        const celijaDugme = dodajElement(red, "td", "", "dugmici");
+
+        if (rezervacija.status === "CEKA_PREUZIMANJE") {
+            celijaVreme.id = "rezervacija-vreme-" + rezervacija.id;
+            prikaziVreme(celijaVreme, rezervacija.ttlSeconds);
+            dodajDugme(celijaDugme, "Potvrdi preuzimanje", "",
+                event => potvrdiPreuzimanje(rezervacija.id, event.currentTarget));
+        }
+    }
+}
+
+function odbrojavajRezervacije() {
+    let istekloNesto = false;
+
+    for (const rezervacija of rezervacije) {
+        if (rezervacija.ttlSeconds > 0) {
+            rezervacija.ttlSeconds--;
+            istekloNesto = istekloNesto || rezervacija.ttlSeconds === 0;
+        }
+
+        const celija = nadji("rezervacija-vreme-" + rezervacija.id);
+        if (celija) {
+            prikaziVreme(celija, rezervacija.ttlSeconds);
+        }
+    }
+
+    if (istekloNesto) {
+        osveziSve();
+    }
+}
+
+async function potvrdiPreuzimanje(id, dugme) {
+    dugme.disabled = true;
+    let uspelo = false;
+
+    try {
+        await pozoviApi("/orders/" + encodeURIComponent(id) + "/pickup", "PUT");
+        prikaziPoruku("Preuzimanje je potvrđeno.", "uspeh");
+        uspelo = true;
+    } catch (greska) {
+        prikaziPoruku(greska.message, "greska");
+    }
+
+    dugme.disabled = false;
+    await osveziSve();
+    return uspelo;
+}
+
+async function potvrdiPoIdju(event) {
+    event.preventDefault();
+
+    const polje = nadji("idRezervacije");
+    if (await potvrdiPreuzimanje(polje.value.trim(), event.submitter)) {
+        polje.value = "";
+    }
+}
+
+nadji("formaPreuzimanje").addEventListener("submit", potvrdiPoIdju);
 nadji("formaPrijava").addEventListener("submit", prijaviSe);
 nadji("dugmeOdjava").addEventListener("click", odjaviSe);
 nadji("formaAkcija").addEventListener("submit", napraviAkciju);

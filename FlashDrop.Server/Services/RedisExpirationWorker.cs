@@ -6,6 +6,7 @@ namespace FlashDrop.Server.Services;
 public sealed class RedisExpirationWorker(
     IConnectionMultiplexer redis,
     RedisSaleService sales,
+    RedisOrderService orders,
     ILogger<RedisExpirationWorker> logger) : BackgroundService
 {
     private static readonly RedisChannel Expired = RedisChannel.Literal(RedisKeys.ExpiredChannel);
@@ -19,7 +20,6 @@ public sealed class RedisExpirationWorker(
             {
                 if (redis.IsConnected)
                 {
-                    // ilija, pocetni podaci se ubace samo prvi put
                     await sales.SeedDataAsync();
                     await ListenAsync(stoppingToken);
                 }
@@ -154,7 +154,6 @@ public sealed class RedisExpirationWorker(
 
     private async Task HandleSaleAsync(string id, bool deleting)
     {
-        // ilija
         if (deleting)
         {
             // brisanje je ostalo na pola, guramo ga do kraja
@@ -172,7 +171,6 @@ public sealed class RedisExpirationWorker(
     private Task HandlePickupAsync(string id)
     {
         logger.LogInformation("Vaučer {OrderId} — istek tajmera.", id);
-        // stefan
-        return Task.CompletedTask;
+        return orders.ExpireOrderAsync(id);
     }
 }

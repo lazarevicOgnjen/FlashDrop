@@ -4,10 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>FlashDrop</title>
-    <!-- font sa neta, ako nema interneta koristi se Arial -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
     <style>
-        /* sve boje su ovde, menjas na jednom mestu */
         :root {
             --tamna: #0f4c45;
             --tekst: #17302d;
@@ -25,7 +23,6 @@
         h1, h2 { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 700; line-height: 1.1; margin: 0; }
         h2 { font-size: 28px; margin-bottom: 16px; }
 
-        /* traka na vrhu */
         header { background: var(--tamna); color: white; }
         .traka { max-width: 1240px; min-height: 68px; margin: 0 auto; padding: 10px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; }
         h1 { font-size: 34px; }
@@ -35,13 +32,11 @@
         main { max-width: 1240px; margin: 0 auto; padding: 24px; }
         section { background: white; padding: 24px; border-radius: 6px; margin-bottom: 24px; }
 
-        /* poruka ostaje na vrhu i kad se skroluje */
         #poruka { position: sticky; top: 0; z-index: 1; margin: 0; font-weight: 600; }
         #poruka.greska, #poruka.uspeh { padding: 12px 16px; margin-bottom: 24px; border-radius: 6px; color: white; }
         #poruka.greska { background: var(--crvena); }
         #poruka.uspeh { background: #1b6e3c; }
 
-        /* polja i dugmici */
         label { display: block; margin-bottom: 14px; font-weight: 600; }
         input { display: block; width: 100%; margin-top: 4px; padding: 9px 11px; font: inherit; font-weight: 400; color: inherit; background: white; border: 1px solid #7d9691; border-radius: 4px; }
         button { padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; background: white; color: var(--tamna); border: 1px solid var(--tamna); border-radius: 4px; }
@@ -49,20 +44,16 @@
         button[type="submit"] { width: 100%; padding: 11px 14px; background: var(--tamna); color: white; }
         input:focus-visible, button:focus-visible { outline: 3px solid #2b7fff; outline-offset: 2px; }
 
-        /* prijava izgleda kao velika etiketa sa cenom */
         #prijava { max-width: 480px; margin: 8vh auto; padding: 48px 40px 40px 84px; border-radius: 0; background: radial-gradient(circle at 42px 50%, var(--pozadina) 11px, var(--zuta) 12px); clip-path: polygon(44px 0, 100% 0, 100% 100%, 44px 100%, 0 50%); }
         #prijava h2 { font-size: 44px; }
 
-        /* brojke */
         #statistika { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: 16px; }
         #statistika li { display: flex; flex-direction: column; line-height: 1.25; color: var(--bleda); }
         #statistika strong { font: 700 36px/1.1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; color: var(--tekst); }
 
-        /* levo akcije, desno forma */
         .raspored { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
         .dvaPolja { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-items: end; }
 
-        /* tabela */
         table { width: 100%; border-collapse: collapse; }
         th { text-align: left; font-weight: 600; color: var(--bleda); padding: 0 12px 8px 0; }
         td { padding: 16px 12px 16px 0; border-top: 1px solid var(--linija); vertical-align: middle; }
@@ -75,7 +66,6 @@
         .dugmici button { margin-left: 6px; }
         .dugmici .obrisi { color: var(--crvena); border-color: transparent; }
 
-        /* zuta etiketa, onaj krug levo je rupica za kanap */
         .etiketa { display: inline-block; min-width: 128px; padding: 6px 12px 6px 32px; line-height: 1.15; white-space: nowrap; background: radial-gradient(circle at 17px 50%, white 4px, var(--zuta) 5px); clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%); }
         .etiketa s { display: block; font-size: 14px; }
         .etiketa strong { font: 700 25px/1.1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; }
@@ -83,22 +73,24 @@
         #rangLista { margin: 0; padding-left: 22px; }
         #rangLista li { padding: 6px 0; }
 
-        /* nasi prozori umesto onih iz browsera */
         dialog { width: 420px; max-width: calc(100% - 32px); padding: 24px; color: inherit; border: 0; border-top: 8px solid var(--zuta); border-radius: 6px; }
         dialog::backdrop { background: rgba(15, 76, 69, 0.6); }
         dialog p { margin: 0 0 16px; overflow-wrap: anywhere; }
         .dugmiciProzora { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
         .dugmiciProzora button { width: auto; padding: 8px 14px; }
-        #prozorBrisanje { border-top-color: var(--crvena); }
-        #prozorBrisanje button[type="submit"] { background: var(--crvena); border-color: var(--crvena); }
+        #prozorBrisanje, #prozorOdustajanje { border-top-color: var(--crvena); }
+        #prozorBrisanje button[type="submit"], #prozorOdustajanje button[type="submit"] { background: var(--crvena); border-color: var(--crvena); }
+        button:disabled { opacity: .5; cursor: default; text-decoration: none; }
+        .rok { max-width: 320px; }
+        .preuzimanje { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 12px; }
+        .preuzimanje label { flex: 1; min-width: 240px; }
+        .preuzimanje button[type="submit"] { width: auto; margin-bottom: 14px; }
 
-        /* manji ekran: forma ide ispod akcija */
         @media (max-width: 1080px) {
             .raspored { grid-template-columns: minmax(0, 1fr); gap: 0; }
             #statistika { grid-template-columns: repeat(4, 1fr); }
         }
 
-        /* telefon: svaki red tabele postaje mali blok */
         @media (max-width: 720px) {
             main { padding: 16px; }
             section { padding: 18px; }
@@ -117,7 +109,6 @@
     <header>
         <div class="traka">
             <h1>FlashDrop</h1>
-            <!-- ko je prijavljen i dugme za odjavu -->
             <p id="korisnik" hidden>
                 Prijavljen korisnik: <strong id="imeKorisnika"></strong>
                 <button id="dugmeOdjava" type="button">Odjavi se</button>
@@ -128,7 +119,6 @@
     <main>
         <p id="poruka" role="status"></p>
 
-        <!-- prijava, ovo svi prvo vide -->
         <section id="prijava">
             <h2>Prijava</h2>
             <form id="formaPrijava">
@@ -139,7 +129,6 @@
             </form>
         </section>
 
-        <!-- ovo vidi samo prodavac -->
         <div id="panelProdavca" hidden>
             <section>
                 <h2>Statistika</h2>
@@ -169,7 +158,25 @@
                         <ol id="rangLista"></ol>
                     </section>
 
-                    <!-- stefan: ovde idu rezervacije za prodavca -->
+                    <section>
+                        <h2>Rezervacije</h2>
+                        <form id="formaPreuzimanje" class="preuzimanje">
+                            <label>ID rezervacije <input id="idRezervacije" required></label>
+                            <button type="submit">Potvrdi preuzimanje</button>
+                        </form>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Rezervacija</th>
+                                    <th>Status</th>
+                                    <th>Ističe za</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="listaRezervacija"></tbody>
+                        </table>
+                        <p class="sitno">Otkazane rezervacije i obrisane akcije se izostavljaju.</p>
+                    </section>
                 </div>
 
                 <section>
@@ -190,15 +197,43 @@
             </div>
         </div>
 
-        <!-- stefan: ovde ide prikaz za kupca -->
         <div id="panelKupca" hidden>
             <section>
-                <p>Prikaz za kupca još nije napravljen.</p>
+                <h2>Akcije</h2>
+                <label class="rok">Rok preuzimanja u minutima 
+                    <input id="rokPreuzimanja" type="number" min="30" max="1440" value="60">
+                </label>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Artikal</th>
+                            <th>Cena</th>
+                            <th>Zaliha</th>
+                            <th>Ističe za</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="ponuda"></tbody>
+                </table>
+            </section>
+
+            <section>
+                <h2>Moji vaučeri</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Vaučer</th>
+                            <th>Status</th>
+                            <th>Preuzmi za</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="mojiVauceri"></tbody>
+                </table>
             </section>
         </div>
     </main>
 
-    <!-- prozor za produzenje, sakriven dok ga seller.js ne otvori -->
     <dialog id="prozorProduzenje" aria-labelledby="naslovProduzenje">
         <form id="formaProduzenje">
             <h2 id="naslovProduzenje">Produži akciju</h2>
@@ -213,7 +248,6 @@
         </form>
     </dialog>
 
-    <!-- prozor za brisanje -->
     <dialog id="prozorBrisanje" aria-labelledby="naslovBrisanje">
         <form id="formaBrisanje">
             <h2 id="naslovBrisanje">Obriši akciju</h2>
@@ -226,7 +260,19 @@
         </form>
     </dialog>
 
+    <dialog id="prozorOdustajanje" aria-labelledby="naslovOdustajanje">
+        <form id="formaOdustajanje">
+            <h2 id="naslovOdustajanje">Odustani od rezervacije</h2>
+            <p>Artikal: <strong id="nazivOdustajanje"></strong></p>
+            <p>Vaučer se briše i više ne važi.</p>
+            <div class="dugmiciProzora">
+                <button id="zatvoriOdustajanje" type="button">Otkaži</button>
+                <button type="submit">Odustani</button>
+            </div>
+        </form>
+    </dialog>
+
     <script src="seller.js"></script>
-    <!-- stefan: ovde se dodaje buyer.js -->
+    <script src="buyer.js"></script>
 </body>
 </html>

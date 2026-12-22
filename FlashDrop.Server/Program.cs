@@ -20,9 +20,8 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
 });
 
 builder.Services.AddSingleton<RedisEventService>();
-// ilija
 builder.Services.AddSingleton<RedisSaleService>();
-// stefan
+builder.Services.AddSingleton<RedisOrderService>();
 builder.Services.AddHostedService<RedisExpirationWorker>();
 
 var app = builder.Build();
@@ -58,7 +57,6 @@ app.MapGet("/api/stream", (RedisEventService events, HttpResponse response, Canc
     return TypedResults.ServerSentEvents(events.StreamAsync(ConnectedAsync, ct));
 });
 
-// ilija
 app.MapPost("/api/sales", async (CreateSaleRequest req, RedisSaleService sales) =>
     ToHttp(await sales.CreateSaleAsync(req)));
     
@@ -91,7 +89,23 @@ app.MapGet("/api/sales/trending", async (RedisSaleService sales) =>
 app.MapGet("/api/stats", async (RedisSaleService sales) =>
     Results.Ok(await sales.GetStatsAsync()));
 
-// stefan
+app.MapPost("/api/sales/{id}/reserve", async (string id, ReserveRequest zahtev, RedisOrderService orders) =>
+    ToHttp(await orders.ReserveAsync(id, zahtev)));
+
+app.MapGet("/api/sales/{id}/orders", async (string id, RedisOrderService orders) =>
+    ToHttp(await orders.GetOrdersBySaleAsync(id)));
+
+app.MapGet("/api/orders/{orderId}", async (string orderId, RedisOrderService orders) =>
+    ToHttp(await orders.GetOrderAsync(orderId)));
+
+app.MapDelete("/api/orders/{orderId}", async (string orderId, RedisOrderService orders) =>
+{
+    var rezultat = await orders.CancelAsync(orderId);
+    return rezultat.Error is null ? Results.NoContent() : ToHttp(rezultat);
+});
+
+app.MapPut("/api/orders/{orderId}/pickup", async (string orderId, RedisOrderService orders) =>
+    ToHttp(await orders.PickupAsync(orderId)));
 
 app.Run();
 
