@@ -83,6 +83,15 @@
         #rangLista { margin: 0; padding-left: 22px; }
         #rangLista li { padding: 6px 0; }
 
+        /* nasi prozori umesto onih iz browsera */
+        dialog { width: 420px; max-width: calc(100% - 32px); padding: 24px; color: inherit; border: 0; border-top: 8px solid var(--zuta); border-radius: 6px; }
+        dialog::backdrop { background: rgba(15, 76, 69, 0.6); }
+        dialog p { margin: 0 0 16px; overflow-wrap: anywhere; }
+        .dugmiciProzora { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .dugmiciProzora button { width: auto; padding: 8px 14px; }
+        #prozorBrisanje { border-top-color: var(--crvena); }
+        #prozorBrisanje button[type="submit"] { background: var(--crvena); border-color: var(--crvena); }
+
         /* manji ekran: forma ide ispod akcija */
         @media (max-width: 1080px) {
             .raspored { grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -188,6 +197,34 @@
             </section>
         </div>
     </main>
+
+    <!-- prozor za produzenje, sakriven dok ga seller.js ne otvori -->
+    <dialog id="prozorProduzenje" aria-labelledby="naslovProduzenje">
+        <form id="formaProduzenje">
+            <h2 id="naslovProduzenje">Produži akciju</h2>
+            <p>Akcija: <strong id="nazivProduzenje"></strong></p>
+            <label>Za koliko minuta?
+                <input id="minutiProduzenja" type="number" min="1" max="1440" required>
+            </label>
+            <div class="dugmiciProzora">
+                <button id="otkaziProduzenje" type="button">Otkaži</button>
+                <button type="submit">Produži</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- prozor za brisanje -->
+    <dialog id="prozorBrisanje" aria-labelledby="naslovBrisanje">
+        <form id="formaBrisanje">
+            <h2 id="naslovBrisanje">Obriši akciju</h2>
+            <p>Akcija: <strong id="nazivBrisanje"></strong></p>
+            <p>Brišu se i sve njene rezervacije. Ovo ne može da se vrati.</p>
+            <div class="dugmiciProzora">
+                <button id="otkaziBrisanje" type="button">Otkaži</button>
+                <button type="submit">Obriši</button>
+            </div>
+        </form>
+    </dialog>
 
     <script src="seller.js"></script>
     <!-- stefan: ovde se dodaje buyer.js -->

@@ -1,6 +1,9 @@
 // akcije koje su trenutno u tabeli, treba nam zbog odbrojavanja
 let akcije = [];
 
+// akcija za koju je trenutno otvoren prozor
+let izabranaAkcija = null;
+
 function nadji(id) {
     return document.getElementById(id);
 }
@@ -165,8 +168,8 @@ function prikaziAkcije() {
         prikaziVreme(celijaVreme, akcija.ttlSeconds);
 
         const celijaDugmici = dodajElement(red, "td", "", "dugmici");
-        dodajDugme(celijaDugmici, "Produži", "produzi", () => produziAkciju(akcija));
-        dodajDugme(celijaDugmici, "Obriši", "obrisi", () => obrisiAkciju(akcija));
+        dodajDugme(celijaDugmici, "Produži", "produzi", () => otvoriProduzenje(akcija));
+        dodajDugme(celijaDugmici, "Obriši", "obrisi", () => otvoriBrisanje(akcija));
     }
 }
 
@@ -258,16 +261,22 @@ async function napraviAkciju(event) {
     }
 }
 
-async function produziAkciju(akcija) {
-    const unos = prompt("Za koliko minuta produžavaš akciju " + akcija.naziv + "?", "30");
+// samo otvara prozor, produzava se tek kad klikne Produzi u njemu
+function otvoriProduzenje(akcija) {
+    izabranaAkcija = akcija;
+    nadji("nazivProduzenje").textContent = akcija.naziv;
+    nadji("minutiProduzenja").value = 30;
+    nadji("prozorProduzenje").showModal();
+}
 
-    // kliknuo je Otkazi
-    if (unos === null) {
-        return;
-    }
+async function produziAkciju(event) {
+    event.preventDefault();
+    nadji("prozorProduzenje").close();
+
+    const minuti = Number(nadji("minutiProduzenja").value);
 
     try {
-        await pozoviApi("/sales/" + akcija.id + "/extend", "PATCH", { minuti: Number(unos) });
+        await pozoviApi("/sales/" + izabranaAkcija.id + "/extend", "PATCH", { minuti: minuti });
         prikaziPoruku("Akcija je produžena.", "uspeh");
         await osveziSve();
     } catch (greska) {
@@ -275,14 +284,18 @@ async function produziAkciju(akcija) {
     }
 }
 
-async function obrisiAkciju(akcija) {
-    const siguran = confirm("Obrisati akciju " + akcija.naziv + "? Brišu se i sve njene rezervacije.");
-    if (!siguran) {
-        return;
-    }
+function otvoriBrisanje(akcija) {
+    izabranaAkcija = akcija;
+    nadji("nazivBrisanje").textContent = akcija.naziv;
+    nadji("prozorBrisanje").showModal();
+}
+
+async function obrisiAkciju(event) {
+    event.preventDefault();
+    nadji("prozorBrisanje").close();
 
     try {
-        await pozoviApi("/sales/" + akcija.id, "DELETE");
+        await pozoviApi("/sales/" + izabranaAkcija.id, "DELETE");
         prikaziPoruku("Akcija je obrisana.", "uspeh");
         await osveziSve();
     } catch (greska) {
@@ -293,3 +306,9 @@ async function obrisiAkciju(akcija) {
 nadji("formaPrijava").addEventListener("submit", prijaviSe);
 nadji("dugmeOdjava").addEventListener("click", odjaviSe);
 nadji("formaAkcija").addEventListener("submit", napraviAkciju);
+nadji("formaProduzenje").addEventListener("submit", produziAkciju);
+nadji("formaBrisanje").addEventListener("submit", obrisiAkciju);
+
+// Otkazi samo zatvori prozor, nista se ne salje
+nadji("otkaziProduzenje").addEventListener("click", () => nadji("prozorProduzenje").close());
+nadji("otkaziBrisanje").addEventListener("click", () => nadji("prozorBrisanje").close());
