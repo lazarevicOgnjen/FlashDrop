@@ -20,6 +20,9 @@ services:
       context: ./FlashDrop.Server
     environment:
       ConnectionStrings__Redis: "redis:6379"
+    volumes:
+      # frontend stoji van servera, ovde ga samo podmecemo tamo gde ga server trazi
+      - ./FlashDrop.Frontend:/app/wwwroot:ro
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
