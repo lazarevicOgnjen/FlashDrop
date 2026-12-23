@@ -2,9 +2,10 @@ namespace FlashDrop.Server;
 
 public sealed record CreateSaleRequest(
     string Naziv, string Opis, decimal StaraCena, decimal AkcijskaCena,
-    int PocetnaKolicina, string RadnjaAdresa, int TrajanjeMin);
+    int PocetnaKolicina, string RadnjaAdresa, int TrajanjeMin, string Prodavac);
 
 public sealed record ExtendSaleRequest(int Minuti);
+public sealed record ChangeStockRequest(int Promena);
 public sealed record ReserveRequest(string KupacIme, int IzabraniRokMin);
 public sealed record LoginRequest(string Username);
 public sealed record LoginResponse(string Username, string Role);
@@ -47,6 +48,7 @@ public static class RedisKeys
     public static string SaleHash(string id) => $"{SalePrefix}:{id}";
     public static string SaleTimer(string id) => $"{SaleHash(id)}:{TimerSuffix}";
     public static string SaleOrders(string id) => $"{SaleHash(id)}:orders";
+    public static string SellerSales(string username) => $"seller:{username}:sales";
     public static string OrderHash(string id) => $"{OrderPrefix}:{id}";
     public static string PickupTimer(string id) => $"{PickupPrefix}:{id}:{TimerSuffix}";
     public static string User(string role, string username) => $"user:{role}:{username}";
@@ -62,6 +64,7 @@ public static class SaleFields
     public const string PocetnaKolicina = "pocetna_kolicina";
     public const string DostupnaKolicina = "dostupna_kolicina";
     public const string RadnjaAdresa = "radnja_adresa";
+    public const string Prodavac = "prodavac";
     public const string Status = "status";
     public const string ExpiresAt = "expires_at";
 }
@@ -106,6 +109,7 @@ public static class SaleEventTypes
 {
     public const string SaleCreated = "saleCreated";
     public const string SaleExtended = "saleExtended";
+    public const string SaleStockChanged = "saleStockChanged";
     public const string SaleDeleted = "saleDeleted";
     public const string SaleExpired = "saleExpired";
     public const string OrderReserved = "orderReserved";

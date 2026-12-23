@@ -70,16 +70,20 @@
         .etiketa s { display: block; font-size: 14px; }
         .etiketa strong { font: 700 25px/1.1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; }
 
-        #rangLista { margin: 0; padding-left: 22px; }
-        #rangLista li { padding: 6px 0; }
+        .rangLista { list-style: none; counter-reset: mesto; margin: 0; padding: 0; }
+        .rangLista li { counter-increment: mesto; display: grid; grid-template-columns: 28px minmax(0, 200px) minmax(0, 1fr); gap: 0 12px; align-items: center; padding: 6px 0; }
+        .rangLista li::before { content: counter(mesto); font: 700 26px/1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; color: var(--bleda); }
+        .preuzeto { min-width: 72px; padding: 5px 14px 5px 32px; text-align: right; font: 700 22px/1.1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; background: radial-gradient(circle at 17px 50%, white 4px, #b5ccc6 5px); clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%); }
+        .rangLista li:first-child::before { color: var(--tekst); }
+        .rangLista li:first-child .preuzeto { background: radial-gradient(circle at 17px 50%, white 4px, var(--zuta) 5px); }
 
         dialog { width: 420px; max-width: calc(100% - 32px); padding: 24px; color: inherit; border: 0; border-top: 8px solid var(--zuta); border-radius: 6px; }
         dialog::backdrop { background: rgba(15, 76, 69, 0.6); }
         dialog p { margin: 0 0 16px; overflow-wrap: anywhere; }
         .dugmiciProzora { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
         .dugmiciProzora button { width: auto; padding: 8px 14px; }
-        #prozorBrisanje, #prozorOdustajanje { border-top-color: var(--crvena); }
-        #prozorBrisanje button[type="submit"], #prozorOdustajanje button[type="submit"] { background: var(--crvena); border-color: var(--crvena); }
+        #prozorBrisanje, #prozorOdustajanje, #prozorOtkazivanje { border-top-color: var(--crvena); }
+        #prozorBrisanje button[type="submit"], #prozorOdustajanje button[type="submit"], #prozorOtkazivanje button[type="submit"] { background: var(--crvena); border-color: var(--crvena); }
         button:disabled { opacity: .5; cursor: default; text-decoration: none; }
         .rok { max-width: 320px; }
         .preuzimanje { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 12px; }
@@ -100,6 +104,8 @@
             table, tbody, tr, td { display: block; }
             tr { padding: 16px 0; border-top: 1px solid var(--linija); }
             td { padding: 5px 0; border: 0; }
+            .rangLista li { grid-template-columns: 28px minmax(0, 1fr); }
+            .preuzeto { grid-column: 2; }
             .dugmici { text-align: left; }
             .dugmici button { margin: 0 6px 0 0; }
         }
@@ -155,7 +161,8 @@
 
                     <section>
                         <h2>Najtraženije akcije</h2>
-                        <ol id="rangLista"></ol>
+                        <p class="sitno">Broj na etiketi je broj preuzimanja.</p>
+                        <ol id="rangLista" class="rangLista"></ol>
                     </section>
 
                     <section>
@@ -218,6 +225,12 @@
             </section>
 
             <section>
+                <h2>Najtraženije akcije</h2>
+                <p class="sitno">Broj na etiketi je broj preuzimanja.</p>
+                <ol id="rangListaKupca" class="rangLista"></ol>
+            </section>
+
+            <section>
                 <h2>Moji vaučeri</h2>
                 <table>
                     <thead>
@@ -248,6 +261,22 @@
         </form>
     </dialog>
 
+    <dialog id="prozorZaliha" aria-labelledby="naslovZaliha">
+        <form id="formaZaliha">
+            <h2 id="naslovZaliha">Promeni zalihu</h2>
+            <p>Akcija: <strong id="nazivZaliha"></strong></p>
+            <p>Slobodno na stanju: <strong id="trenutnaZaliha"></strong></p>
+            <label>Koliko komada?
+                <input id="brojKomada" type="number" min="1" max="10000" required>
+            </label>
+            <div class="dugmiciProzora">
+                <button id="otkaziZalihu" type="button">Otkaži</button>
+                <button type="submit">Dodaj</button>
+                <button id="skiniKomade" type="submit">Skini</button>
+            </div>
+        </form>
+    </dialog>
+
     <dialog id="prozorBrisanje" aria-labelledby="naslovBrisanje">
         <form id="formaBrisanje">
             <h2 id="naslovBrisanje">Obriši akciju</h2>
@@ -256,6 +285,19 @@
             <div class="dugmiciProzora">
                 <button id="otkaziBrisanje" type="button">Otkaži</button>
                 <button type="submit">Obriši</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="prozorOtkazivanje" aria-labelledby="naslovOtkazivanje">
+        <form id="formaOtkazivanje">
+            <h2 id="naslovOtkazivanje">Otkaži rezervaciju</h2>
+            <p>Artikal: <strong id="nazivOtkazivanje"></strong></p>
+            <p>Kupac: <strong id="kupacOtkazivanje"></strong></p>
+            <p>Vaučer se briše i kupac više ne može da preuzme artikal.</p>
+            <div class="dugmiciProzora">
+                <button id="zatvoriOtkazivanje" type="button">Nazad</button>
+                <button type="submit">Otkaži rezervaciju</button>
             </div>
         </form>
     </dialog>

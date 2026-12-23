@@ -60,20 +60,25 @@ app.MapGet("/api/stream", (RedisEventService events, HttpResponse response, Canc
 app.MapPost("/api/sales", async (CreateSaleRequest req, RedisSaleService sales) =>
     ToHttp(await sales.CreateSaleAsync(req)));
     
-app.MapGet("/api/sales", async (RedisSaleService sales) =>
-    Results.Ok(await sales.GetActiveSalesAsync()));
+// kupac dobija sve akcije, a prodavac samo svoje preko ?prodavac=ana
+app.MapGet("/api/sales", async (string? prodavac, RedisSaleService sales) =>
+    Results.Ok(await sales.GetActiveSalesAsync(prodavac)));
 
 app.MapGet("/api/sales/{id}", async (string id, RedisSaleService sales) =>
     ToHttp(await sales.GetByIdAsync(id)));
 
 // produzavanje akcije, salje se samo {"minuti":30}
-app.MapPatch("/api/sales/{id}/extend", async (string id, ExtendSaleRequest zahtev, RedisSaleService sales) =>
-    ToHttp(await sales.ExtendSaleAsync(id, zahtev.Minuti)));
+app.MapPatch("/api/sales/{id}/extend", async (string id, string prodavac, ExtendSaleRequest zahtev, RedisSaleService sales) =>
+    ToHttp(await sales.ExtendSaleAsync(id, zahtev.Minuti, prodavac)));
+
+// izmena zalihe, {"promena":5} dodaje 5 komada, a {"promena":-2} skida 2
+app.MapPatch("/api/sales/{id}/stock", async (string id, string prodavac, ChangeStockRequest zahtev, RedisSaleService sales) =>
+    ToHttp(await sales.ChangeStockAsync(id, zahtev.Promena, prodavac)));
 
 // brisanje akcije, 204 znaci uspelo i nema sta da se vrati
-app.MapDelete("/api/sales/{id}", async (string id, RedisSaleService sales) =>
+app.MapDelete("/api/sales/{id}", async (string id, string prodavac, RedisSaleService sales) =>
 {
-    var rezultat = await sales.DeleteSaleAsync(id);
+    var rezultat = await sales.DeleteSaleAsync(id, prodavac);
     return rezultat.Error is null ? Results.NoContent() : ToHttp(rezultat);
 });
 
@@ -85,9 +90,9 @@ app.MapPost("/api/login", async (LoginRequest zahtev, RedisSaleService sales) =>
 app.MapGet("/api/sales/trending", async (RedisSaleService sales) =>
     Results.Ok(await sales.GetTrendingAsync()));
 
-// brojke za panel prodavca
-app.MapGet("/api/stats", async (RedisSaleService sales) =>
-    Results.Ok(await sales.GetStatsAsync()));
+// brojke za panel prodavca, samo za njegove akcije
+app.MapGet("/api/stats", async (string prodavac, RedisSaleService sales) =>
+    Results.Ok(await sales.GetStatsAsync(prodavac)));
 
 app.MapPost("/api/sales/{id}/reserve", async (string id, ReserveRequest zahtev, RedisOrderService orders) =>
     ToHttp(await orders.ReserveAsync(id, zahtev)));

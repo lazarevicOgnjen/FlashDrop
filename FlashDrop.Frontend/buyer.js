@@ -64,9 +64,14 @@ async function osveziKupca() {
     const redniBroj = ++kupacUcitavanje;
 
     try {
-        const noveAkcije = await pozoviApi("/sales", "GET");
         const idjevi = procitajIdjeve();
-        const ucitani = await Promise.all(idjevi.map(ucitajVaucer));
+
+        // ne zavise jedno od drugog, pa sve saljemo odjednom
+        const [noveAkcije, rangLista, ucitani] = await Promise.all([
+            pozoviApi("/sales", "GET"),
+            pozoviApi("/sales/trending", "GET"),
+            Promise.all(idjevi.map(ucitajVaucer))
+        ]);
 
         if (redniBroj !== kupacUcitavanje) {
             return;
@@ -81,6 +86,7 @@ async function osveziKupca() {
         kupacVauceri = ucitani.filter(vaucer => vaucer !== null).reverse();
 
         prikaziPonudu();
+        prikaziRangListu("rangListaKupca", rangLista);
         prikaziVaucere();
     } catch (greska) {
         prikaziPoruku("Podaci nisu učitani: " + greska.message, "greska");

@@ -1,8 +1,14 @@
 // akcije koje su trenutno u tabeli, treba nam zbog odbrojavanja
 let akcije = [];
 
+// ko je prijavljen, uz to ime backend zna cije akcije da vrati
+let imeProdavca = "";
+
 // akcija za koju je trenutno otvoren prozor
 let izabranaAkcija = null;
+
+// rezervacija koju prodavac hoce da otkaze
+let izabranaRezervacija = null;
 
 function nadji(id) {
     return document.getElementById(id);
@@ -60,7 +66,7 @@ async function prijaviSe(event) {
 
         if (korisnik.role === "prodavac") {
             nadji("panelProdavca").hidden = false;
-            pokreniPanelProdavca();
+            pokreniPanelProdavca(korisnik.username);
         } else {
             nadji("panelKupca").hidden = false;
             pokreniPanelKupca(korisnik.username);
@@ -75,7 +81,9 @@ function odjaviSe() {
     location.reload();
 }
 
-function pokreniPanelProdavca() {
+function pokreniPanelProdavca(username) {
+    imeProdavca = username;
+
     // otvorena veza, backend nam sam javi kad se nesto promeni
     const veza = new EventSource("/api/stream");
 
@@ -91,13 +99,17 @@ function pokreniPanelProdavca() {
 
 async function osveziSve() {
     try {
-        akcije = await pozoviApi("/sales", "GET");
-        const statistika = await pozoviApi("/stats", "GET");
-        const rangLista = await pozoviApi("/sales/trending", "GET");
+        // ne zavise jedno od drugog, pa sva tri saljemo odjednom
+        const [mojeAkcije, statistika, rangLista] = await Promise.all([
+            pozoviApi("/sales?prodavac=" + imeProdavca, "GET"),
+            pozoviApi("/stats?prodavac=" + imeProdavca, "GET"),
+            pozoviApi("/sales/trending", "GET")
+        ]);
 
+        akcije = mojeAkcije;
         prikaziAkcije();
         prikaziStatistiku(statistika);
-        prikaziRangListu(rangLista);
+        prikaziRangListu("rangLista", rangLista);
         await osveziRezervacije();
     } catch (greska) {
         prikaziPoruku("Podaci nisu učitani: " + greska.message, "greska");
@@ -171,6 +183,7 @@ function prikaziAkcije() {
 
         const celijaDugmici = dodajElement(red, "td", "", "dugmici");
         dodajDugme(celijaDugmici, "Produži", "produzi", () => otvoriProduzenje(akcija));
+        dodajDugme(celijaDugmici, "Zaliha", "", () => otvoriZalihu(akcija));
         dodajDugme(celijaDugmici, "Obriši", "obrisi", () => otvoriBrisanje(akcija));
     }
 }
@@ -189,8 +202,9 @@ function prikaziStatistiku(statistika) {
     dodajBrojku(lista, "Realizacija", statistika.procenatRealizacije + "%");
 }
 
-function prikaziRangListu(rangLista) {
-    const lista = nadji("rangLista");
+// istu listu vide i prodavac i kupac, samo je na drugom mestu na stranici
+function prikaziRangListu(idListe, rangLista) {
+    const lista = nadji(idListe);
     lista.replaceChildren();
 
     if (rangLista.length === 0) {
@@ -198,9 +212,16 @@ function prikaziRangListu(rangLista) {
         return;
     }
 
+    // prva akcija ima najvise preuzimanja, njena etiketa je najduza
+    const najvise = rangLista[0].score;
+
     for (const stavka of rangLista) {
-        const tekst = stavka.naziv + " (preuzimanja: " + stavka.score + ")";
-        dodajElement(lista, "li", tekst, "");
+        const red = dodajElement(lista, "li", "", "");
+        dodajElement(red, "span", stavka.naziv, "naziv");
+
+        // ostale etikete su krace, srazmerno broju preuzimanja
+        const etiketa = dodajElement(red, "span", stavka.score, "preuzeto");
+        etiketa.style.width = (stavka.score / najvise * 100) + "%";
     }
 }
 
@@ -252,7 +273,8 @@ async function napraviAkciju(event) {
         akcijskaCena: Number(nadji("akcijskaCena").value),
         pocetnaKolicina: Number(nadji("kolicina").value),
         radnjaAdresa: nadji("adresa").value,
-        trajanjeMin: Number(nadji("trajanje").value)
+        trajanjeMin: Number(nadji("trajanje").value),
+        prodavac: imeProdavca
     };
 
     try {
@@ -280,12 +302,42 @@ async function produziAkciju(event) {
     const minuti = Number(nadji("minutiProduzenja").value);
 
     try {
-        await pozoviApi("/sales/" + izabranaAkcija.id + "/extend", "PATCH", { minuti: minuti });
+        await pozoviApi("/sales/" + izabranaAkcija.id + "/extend?prodavac=" + imeProdavca, "PATCH", { minuti: minuti });
         prikaziPoruku("Akcija je produžena.", "uspeh");
         await osveziSve();
     } catch (greska) {
         prikaziPoruku(greska.message, "greska");
     }
+}
+
+function otvoriZalihu(akcija) {
+    izabranaAkcija = akcija;
+    nadji("nazivZaliha").textContent = akcija.naziv;
+    nadji("trenutnaZaliha").textContent = akcija.dostupnaKolicina;
+    nadji("brojKomada").value = 1;
+    nadji("prozorZaliha").showModal();
+}
+
+async function promeniZalihu(event) {
+    event.preventDefault();
+    nadji("prozorZaliha").close();
+
+    let promena = Number(nadji("brojKomada").value);
+
+    // ista forma ima dva dugmeta, gledamo koje je kliknuto
+    if (event.submitter === nadji("skiniKomade")) {
+        promena = -promena;
+    }
+
+    try {
+        await pozoviApi("/sales/" + izabranaAkcija.id + "/stock?prodavac=" + imeProdavca, "PATCH", { promena: promena });
+        prikaziPoruku("Zaliha je promenjena.", "uspeh");
+    } catch (greska) {
+        prikaziPoruku(greska.message, "greska");
+    }
+
+    // osvezi i kad ne uspe, mozda je kupac bas tad rezervisao
+    await osveziSve();
 }
 
 function otvoriBrisanje(akcija) {
@@ -299,7 +351,7 @@ async function obrisiAkciju(event) {
     nadji("prozorBrisanje").close();
 
     try {
-        await pozoviApi("/sales/" + izabranaAkcija.id, "DELETE");
+        await pozoviApi("/sales/" + izabranaAkcija.id + "?prodavac=" + imeProdavca, "DELETE");
         prikaziPoruku("Akcija je obrisana.", "uspeh");
         await osveziSve();
     } catch (greska) {
@@ -362,6 +414,7 @@ function prikaziRezervacije() {
             prikaziVreme(celijaVreme, rezervacija.ttlSeconds);
             dodajDugme(celijaDugme, "Potvrdi preuzimanje", "",
                 event => potvrdiPreuzimanje(rezervacija.id, event.currentTarget));
+            dodajDugme(celijaDugme, "Otkaži", "obrisi", () => otvoriOtkazivanje(rezervacija));
         }
     }
 }
@@ -403,6 +456,30 @@ async function potvrdiPreuzimanje(id, dugme) {
     return uspelo;
 }
 
+// samo otvara prozor, otkazuje se tek kad potvrdi u njemu
+function otvoriOtkazivanje(rezervacija) {
+    izabranaRezervacija = rezervacija;
+    nadji("nazivOtkazivanje").textContent = rezervacija.naziv;
+    nadji("kupacOtkazivanje").textContent = rezervacija.kupacIme;
+    nadji("prozorOtkazivanje").showModal();
+}
+
+async function otkaziRezervaciju(event) {
+    event.preventDefault();
+    nadji("prozorOtkazivanje").close();
+
+    try {
+        // ista ruta koju koristi i kupac kad odustane
+        await pozoviApi("/orders/" + izabranaRezervacija.id, "DELETE");
+        prikaziPoruku("Rezervacija je otkazana.", "uspeh");
+    } catch (greska) {
+        prikaziPoruku(greska.message, "greska");
+    }
+
+    // osvezi i kad ne uspe, mozda je kupac bas tad preuzeo
+    await osveziSve();
+}
+
 async function potvrdiPoIdju(event) {
     event.preventDefault();
 
@@ -417,8 +494,12 @@ nadji("formaPrijava").addEventListener("submit", prijaviSe);
 nadji("dugmeOdjava").addEventListener("click", odjaviSe);
 nadji("formaAkcija").addEventListener("submit", napraviAkciju);
 nadji("formaProduzenje").addEventListener("submit", produziAkciju);
+nadji("formaZaliha").addEventListener("submit", promeniZalihu);
 nadji("formaBrisanje").addEventListener("submit", obrisiAkciju);
+nadji("formaOtkazivanje").addEventListener("submit", otkaziRezervaciju);
 
 // Otkazi samo zatvori prozor, nista se ne salje
 nadji("otkaziProduzenje").addEventListener("click", () => nadji("prozorProduzenje").close());
+nadji("otkaziZalihu").addEventListener("click", () => nadji("prozorZaliha").close());
 nadji("otkaziBrisanje").addEventListener("click", () => nadji("prozorBrisanje").close());
+nadji("zatvoriOtkazivanje").addEventListener("click", () => nadji("prozorOtkazivanje").close());
